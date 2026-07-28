@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Executivo de Produção — Varejo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --navy:#0F172A; --navy-soft:#1E293B; --blue:#2563EB; --blue-soft:#3B82F6; --teal:#0D9488;
+  --amber:#D97706; --red:#DC2626; --bg:#F3F5F9;
+  --border:#E7EAF0; --muted:#64748B; --sub:#94A3B8;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow-md:0 4px 16px rgba(15,23,42,.07);
+  --shadow-lg:0 12px 32px rgba(15,23,42,.10);
+  --radius:12px;
+}
+*{box-sizing:border-box;}
+html{font-size:14px;}
+html,body{margin:0;padding:0;color:var(--navy);font-size:13.5px;
+  font-family:'Inter',sans-serif;
+  background:
+    radial-gradient(1100px 480px at 12% -8%, rgba(37,99,235,.07), transparent 60%),
+    radial-gradient(900px 420px at 100% 0%, rgba(13,148,136,.06), transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+}
+h1,h2,h3,h4{font-family:'Sora',sans-serif;color:var(--navy);margin:0;}
+h1{font-size:1.4rem;font-weight:800;letter-spacing:-.4px;}
+h3{font-size:.95rem;}
+a{color:inherit;}
+::selection{background:rgba(37,99,235,.18);}
+*:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+
+.layout{display:flex;min-height:100vh;align-items:flex-start;}
+aside{
+  width:308px;min-width:308px;background:#fff;border-right:1px solid var(--border);
+  padding:20px 16px 40px 16px;overflow-y:auto;max-height:100vh;position:sticky;top:0;
+  font-size:.82rem;box-shadow:1px 0 0 rgba(15,23,42,.02);
+}
+aside::-webkit-scrollbar{width:8px;}
+aside::-webkit-scrollbar-thumb{background:#DDE3EC;border-radius:8px;}
+main{flex:1;padding:28px 36px 60px 36px;max-width:1180px;font-size:.86rem;}
+hr{border:none;border-top:1px solid var(--border);margin:14px 0;}
+
+.header-row{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+.logo-badge{
+  width:38px;height:38px;border-radius:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#152137,var(--navy) 60%);box-shadow:var(--shadow-md), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.header-row svg{width:22px;height:22px;display:block;}
+.eyebrow{
+  font-family:'Sora',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:1.6px;color:var(--blue);
+  text-transform:uppercase;margin-bottom:2px;
+}
+.subtitle{color:var(--muted);font-size:.82rem;margin:2px 0 22px 0;}
+
+/* ---------- KPI cards ---------- */
+.kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.card-kpi{
+  position:relative;background:#fff;border:1px solid var(--border);
+  padding:18px 20px;border-radius:var(--radius);box-shadow:var(--shadow-sm);margin-bottom:10px;
+  overflow:hidden;transition:box-shadow .18s ease, transform .18s ease;
+}
+.card-kpi:hover{box-shadow:var(--shadow-md);transform:translateY(-1px);}
+.card-kpi::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,var(--accent,#2563EB),color-mix(in srgb, var(--accent,#2563EB) 55%, white));
+}
+.card-icon{
+  width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--accent,#2563EB) 12%, white);font-size:.95rem;margin-bottom:10px;
+}
+.card-title{font-family:'Sora',sans-serif;font-size:.66rem;font-weight:700;letter-spacing:.9px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.card-value{font-family:'Sora',sans-serif;font-size:1.65rem;font-weight:800;line-height:1;margin-bottom:7px;
+  color:var(--navy);}
+.card-sub{font-size:.74rem;font-weight:600;color:var(--sub);}
+.progress-track{background:#EEF1F6;border-radius:4px;height:6px;width:100%;overflow:hidden;margin-top:9px;}
+.progress-fill{background:linear-gradient(90deg,var(--blue),var(--blue-soft));height:6px;border-radius:4px;transition:width .4s ease;}
+
+.section-title{font-size:.95rem;font-weight:700;margin:6px 0 12px 0;display:flex;align-items:center;gap:8px;}
+.small-title{font-size:.85rem;font-weight:700;margin-top:20px;margin-bottom:2px;}
+
+/* ---------- Buttons ---------- */
+.btn{
+  background:#fff;border:1px solid #D7DDE7;color:var(--navy);border-radius:8px;
+  font-family:'Inter',sans-serif;font-weight:600;padding:7px 13px;cursor:pointer;font-size:.78rem;
+  transition:border-color .15s ease, color .15s ease, background .15s ease, box-shadow .15s ease;
+  box-shadow:var(--shadow-sm);
+}
+.btn:hover{border-color:var(--blue);color:var(--blue);}
+.btn:active{transform:translateY(1px);}
+.btn-dark{background:var(--navy);border-color:var(--navy);color:#fff;}
+.btn-dark:hover{background:var(--navy-soft);border-color:var(--navy-soft);color:#fff;}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+.btn-primary:hover{background:#1d4ed8;border-color:#1d4ed8;color:#fff;}
+.btn-sm{padding:4px 10px;font-size:.75rem;box-shadow:none;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ---------- Form controls ---------- */
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=email],
+input[type=password],textarea,select{
+  background:#fff;color:var(--navy);border:1px solid #DEE3EB;border-radius:7px;
+  padding:6px 9px;font-family:'Inter',sans-serif;font-size:.78rem;width:100%;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+input:hover,textarea:hover,select:hover{border-color:#C7CEDA;}
+input:focus,textarea:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12);outline:none;}
+textarea{font-family:ui-monospace,monospace;font-size:.72rem;}
+label{font-size:.7rem;font-weight:700;color:var(--muted);letter-spacing:.2px;display:block;margin:6px 0 4px 0;}
+
+/* ---------- Sidebar sections ---------- */
+.side-section{background:#F9FAFC;border:1px solid #EEF1F6;border-radius:11px;padding:12px 12px 13px 12px;margin-bottom:12px;}
+.side-section-title{
+  display:flex;align-items:center;gap:7px;font-family:'Sora',sans-serif;font-weight:700;font-size:.78rem;
+  color:var(--navy);margin-bottom:8px;letter-spacing:.1px;
+}
+.side-section-title .ico{font-size:.85rem;}
+
+.checklist{max-height:140px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:#fff;}
+.checklist label{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--navy);font-size:.74rem;
+  margin:1px 0;padding:3px 5px;border-radius:5px;transition:background .12s ease;}
+.checklist label:hover{background:#F1F5F9;}
+.checklist input{width:auto;accent-color:var(--blue);}
+
+.person-block{
+  border-left:3px solid #E2E7EF;background:#fff;border-radius:0 8px 8px 0;
+  padding:9px 10px;margin:7px 0;box-shadow:var(--shadow-sm);
+}
+.person-block.st-ausente{border-left-color:var(--red);background:#FEF6F6;}
+.person-block.st-movimentado{border-left-color:var(--amber);background:#FFFCF5;}
+.person-block.st-normal{border-left-color:#CBD5E1;}
+.cargo-title{color:var(--blue);font-size:.68rem;margin-top:14px;margin-bottom:4px;font-family:'Sora',sans-serif;
+  font-weight:800;letter-spacing:1.1px;text-transform:uppercase;}
+.person-name{font-weight:700;font-size:.78rem;margin-bottom:4px;}
+.person-status{font-size:.7rem;color:var(--muted);}
+
+table.mini{width:100%;border-collapse:collapse;font-size:.7rem;margin:6px 0;}
+table.mini th{background:#F1F5F9;text-align:left;padding:4px 6px;font-weight:600;color:var(--muted);border-radius:4px;}
+table.mini td{padding:3px 4px;border-top:1px solid #EEF2F6;}
+table.mini td input{padding:3px 5px;font-size:.7rem;}
+
+/* ---------- Gerencial table ---------- */
+.tabela-wrapper{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:16px;background:#fff;}
+table.tabela-gerencial{width:100%;border-collapse:collapse;font-size:.78rem;table-layout:fixed;}
+table.tabela-gerencial thead th{
+  background:linear-gradient(180deg,#16233B,var(--navy));color:#fff;text-align:left;padding:9px 14px;
+  font-weight:600;font-size:.66rem;text-transform:uppercase;letter-spacing:.5px;
+}
+table.tabela-gerencial tbody td{padding:8px 14px;border-top:1px solid #EEF2F6;vertical-align:middle;
+  white-space:normal;overflow-wrap:break-word;line-height:1.35;font-size:.78rem;}
+table.tabela-gerencial tbody tr:nth-child(even){background:#FAFBFD;}
+table.tabela-gerencial tbody tr:hover{background:#F0F5FC;}
+table.tabela-gerencial td.editcell textarea{width:100%;min-height:40px;font-family:'Inter',sans-serif;font-size:.78rem;resize:vertical;}
+.tabela-vazia{padding:20px 16px;color:var(--muted);font-size:.8rem;border:1px dashed #D7DDE7;border-radius:var(--radius);
+  background:#fbfcfe;text-align:center;}
+.cargo-pill{
+  display:inline-block;padding:2px 9px;border-radius:999px;font-size:.68rem;font-weight:700;
+  background:#EEF2FF;color:#3730A3;white-space:nowrap;
+}
+
+/* ---------- Alerts ---------- */
+.warn,.err,.info,.ok{
+  padding:10px 13px;border-radius:9px;font-size:.76rem;margin-bottom:12px;
+  display:flex;align-items:flex-start;gap:8px;line-height:1.45;box-shadow:var(--shadow-sm);
+}
+.warn{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;}
+.err{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;}
+.info{background:#EFF6FF;border:1px solid #BFDBFE;color:#1E40AF;}
+.ok{background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;}
+.caption{color:var(--muted);font-size:.72rem;margin:4px 0 10px 0;line-height:1.5;}
+
+.toggle-row{display:flex;gap:20px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
+.toggle-row label{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--navy);cursor:pointer;font-size:.78rem;
+  background:#fff;border:1px solid var(--border);padding:6px 12px;border-radius:999px;box-shadow:var(--shadow-sm);
+  transition:border-color .15s ease;}
+.toggle-row label:hover{border-color:var(--blue);}
+.toggle-row input{width:auto;accent-color:var(--blue);}
+
+#reportImg{max-width:100%;border:1px solid var(--border);border-radius:10px;display:block;margin-top:8px;box-shadow:var(--shadow-sm);}
+#chartWrap{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow-sm);}
+.upload-box{
+  border:1.5px dashed #C9D2E0;border-radius:11px;padding:18px 12px;text-align:center;cursor:pointer;
+  background:linear-gradient(180deg,#FAFBFD,#F5F7FB);font-size:.78rem;transition:border-color .15s ease, background .15s ease;
+}
+.upload-box:hover{border-color:var(--blue);background:#F3F7FF;}
+.upload-box .up-icon{font-size:1.4rem;margin-bottom:4px;}
+.upload-box input{display:none;}
+.filename{font-size:.7rem;color:var(--muted);margin-top:6px;word-break:break-all;}
+details{margin-bottom:8px;}
+details summary{cursor:pointer;font-weight:700;font-size:.8rem;color:var(--navy);padding:4px 0;list-style:none;}
+details summary::-webkit-details-marker{display:none;}
+details summary::before{content:'▸ ';color:var(--blue);display:inline-block;transition:transform .15s ease;}
+details[open] summary::before{transform:rotate(90deg);}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main id="main"></main>
+</div>
+
+<script>
+/* =========================================================================
+   0. CONSTANTES / ESTADO PERSISTENTE (localStorage)
+   ========================================================================= */
+const LS_KEYS = {
+  equipe: 'painel_equipe_config',
+  horarios: 'painel_horarios_salvos',
+  overrides: 'painel_mov_overrides',
+  historico: 'painel_historico',
+};
+
+const DEFAULT_EQUIPE = {
+  "Líder": [
+    {"nome":"Kamila Moraes","alias_excel":"KAMILA"},
+    {"nome":"Beatriz Alcantara","alias_excel":"BEATRIZ"}
+  ],
+  "Apoio": [
+    {"nome":"Alisson Lima"}
+  ],
+  "Operador(a)": [
+    {"nome":"Rosana Delfino"},
+    {"nome":"Ana Caroline","alias_excel":"ANACAROLINE"},
+    {"nome":"Karoline Gonçalves"},
+    {"nome":"Gabriele"},
+    {"nome":"Beatriz Mascarenhas"},
+    {"nome":"Graziela Pereira","alias_excel":"GRAZIELA PEREIRA DO NASCIMENTO"},
+    {"nome":"Paula Roberta","alias_excel":"PAULA ROBERTA SANTOS DA SILVA"},
+    {"nome":"Weliton"},
+    {"nome":"Ellen Kelly"}
+  ]
+};
+
+const MOTIVOS_FALTA_PADRAO = ["Falta administrativa","Atestado médico","Falta injustificada","Folga compensatória","Outro"];
+const META_EXEMPLARES = 55000, META_SKUS = 1200;
+
+function lsGet(key, fallback){
+  try{
+    const raw = localStorage.getItem(key);
+    if(raw===null) return fallback;
+    return JSON.parse(raw);
+  }catch(e){ return fallback; }
+}
+function lsSet(key, value){
+  try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){ console.error('Erro ao salvar', key, e); }
+}
+
+let equipeConfig = lsGet(LS_KEYS.equipe, DEFAULT_EQUIPE);
+let horariosSalvos = lsGet(LS_KEYS.horarios, {});
+let movOverrides = lsGet(LS_KEYS.overrides, {});      // "YYYY-MM-DD||Nome" -> texto
+let historico = lsGet(LS_KEYS.historico, []);          // [{data, exemplares, skus, pct_exemplares, pct_skus}]
+
+// Estado transitório (não persiste — igual ao session_state do Streamlit, que reseta a cada nova sessão)
+let planilha = null;           // {rows:[{total,usuario}], usandoFallback}
+let ocultarSetor = new Set();
+let faltasSelecionadas = {};   // nome -> motivo
+let movimentadosSelecionados = new Set();
+let sessionMov = {};           // nome -> [{saida,retorno,local}] (linhas em edição no sidebar)
+let dataProdutividade = new Date();
+let modoEdicao = false;
+let mostrarIndividual = true;
+let chartInstance = null;
+let ultimoDfReal = [];         // última tabela gerencial calculada (para export)
+
+/* =========================================================================
+   1. HELPERS DE TEXTO / EQUIPE
+   ========================================================================= */
+function normalizar(texto){
+  texto = String(texto ?? '').trim().toUpperCase();
+  texto = texto.normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+  texto = texto.replace(/\s+/g,' ').trim();
+  return texto;
+}
+function escHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function construirEstruturas(config){
+  const equipe = {}, nomesLista = [], aliasExcel = {}, metasIndividuais = {}, defaultsMov = {}, cargoPorNome = {};
+  for(const cargo in config){
+    const nomesCargo = [];
+    for(const pessoa of config[cargo]){
+      const nome = (pessoa.nome||'').trim();
+      if(!nome) continue;
+      nomesCargo.push(nome);
+      nomesLista.push(nome);
+      cargoPorNome[nome] = cargo;
+      if(pessoa.alias_excel) aliasExcel[nome] = pessoa.alias_excel;
+      if(pessoa.meta_exemplares){
+        const m = parseInt(pessoa.meta_exemplares);
+        if(!isNaN(m)) metasIndividuais[nome] = m;
+      }
+      defaultsMov[nome] = {
+        saida: pessoa.saida_padrao || '',
+        retorno: pessoa.retorno_padrao || '',
+        local: pessoa.local_padrao || ''
+      };
+    }
+    equipe[cargo] = nomesCargo;
+  }
+  return {equipe, nomesLista, aliasExcel, metasIndividuais, defaultsMov, cargoPorNome};
+}
+function nomeExcel(nome, aliasMap){ return normalizar(aliasMap[nome] || nome); }
+function formatarHora(hhmm){ return hhmm ? hhmm.replace(':','h') : ''; }
+function dataISO(d){ return d.toISOString().slice(0,10); }
+function dataBR(d){ return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); }
+
+/* =========================================================================
+   2. LEITURA DA PLANILHA (SheetJS) — por cabeçalho TOTAL / USUARIO
+   ========================================================================= */
+function lerPlanilha(arrayBuffer){
+  const wb = XLSX.read(arrayBuffer, {type:'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const range = XLSX.utils.decode_range(ws['!ref']);
+
+  const mapa = {};
+  for(let c = range.s.c; c <= range.e.c; c++){
+    const cell = ws[XLSX.utils.encode_cell({r:range.s.r, c})];
+    if(!cell || cell.v === undefined || cell.v === null) continue;
+    const v = normalizar(cell.v);
+    if(v === 'TOTAL' && !('TOTAL' in mapa)) mapa.TOTAL = c;
+    if(v === 'USUARIO' && !('USUARIO' in mapa)) mapa.USUARIO = c;
+  }
+  const usandoFallback = !('TOTAL' in mapa) || !('USUARIO' in mapa);
+  const colTotal = mapa.TOTAL !== undefined ? mapa.TOTAL : 8;      // coluna I (0-indexed)
+  const colUsuario = mapa.USUARIO !== undefined ? mapa.USUARIO : 12; // coluna M (0-indexed)
+
+  const rows = [];
+  for(let r = range.s.r + 1; r <= range.e.r; r++){
+    const rowMeta = ws['!rows'] && ws['!rows'][r];
+    if(rowMeta && rowMeta.hidden) continue;
+    const cTotal = ws[XLSX.utils.encode_cell({r, c:colTotal})];
+    const cUsuario = ws[XLSX.utils.encode_cell({r, c:colUsuario})];
+    if(cTotal && cUsuario && cTotal.v !== undefined && cTotal.v !== null && cUsuario.v !== undefined && cUsuario.v !== null){
+      const total = typeof cTotal.v === 'number' ? cTotal.v : parseFloat(String(cTotal.v).replace(',','.'));
+      rows.push({total: isNaN(total) ? 0 : total, usuario: normalizar(cUsuario.v)});
+    }
+  }
+  return {rows, usandoFallback};
+}
+
+function handleFileInput(file){
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      planilha = lerPlanilha(data);
+      planilha.nomeArquivo = file.name;
+    }catch(err){
+      alert('Não foi possível ler o arquivo: ' + err.message);
+      planilha = null;
+    }
+    render();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* =========================================================================
+   3. MONTAGEM DA TABELA GERENCIAL
+   ========================================================================= */
+function buildJustificativaMovimentacao(linhas){
+  const partesFinal = [];
+  linhas.forEach((m, idx) => {
+    const sai = (m.saida||'').trim(), ret = (m.retorno||'').trim(), loc = (m.local||'').trim();
+    if(!sai && !ret && !loc) return;
+    const partes = [];
+    if(loc) partes.push(`ao ${loc}`);
+    if(sai && ret) partes.push(`das ${formatarHora(sai)} às ${formatarHora(ret)}`);
+    else if(sai) partes.push(`a partir das ${formatarHora(sai)}`);
+    else if(ret) partes.push(`até às ${formatarHora(ret)}`);
+    const prefixo = partesFinal.length === 0 ? 'Encaminhada' : 'encaminhada';
+    const complemento = partes.length ? partes.join(' ') : '(sem horário/local informado)';
+    partesFinal.push(`${prefixo} ${complemento}`);
+  });
+  return partesFinal.length ? partesFinal.join(' ; ') + '.' : 'Atividade normal no setor.';
+}
+
+function montarDfReal(estr){
+  const dataStrAtual = dataISO(dataProdutividade);
+  const linhas = [];
+  const textosAutomaticos = {};
+
+  for(const nome of estr.nomesLista){
+    if(ocultarSetor.has(nome)) continue;
+    const isAusente = nome in faltasSelecionadas;
+    let qtdExemplares = 0, qtdSkus = 0;
+    if(planilha && planilha.rows.length){
+      const alvo = nomeExcel(nome, estr.aliasExcel);
+      const linhasUsuario = planilha.rows.filter(r => r.usuario === alvo);
+      qtdExemplares = linhasUsuario.reduce((s,r) => s + r.total, 0);
+      qtdSkus = linhasUsuario.length;
+    }
+
+    let cargoAtual, justificativa;
+    if(isAusente){
+      cargoAtual = estr.cargoPorNome[nome] || 'Operador(a)';
+      justificativa = `Ausente. Motivo: ${faltasSelecionadas[nome] || 'Falta administrativa'}.`;
+    } else {
+      cargoAtual = estr.cargoPorNome[nome];
+      if(qtdSkus === 0) continue;
+      const movs = movimentadosSelecionados.has(nome) ? (sessionMov[nome] || []) : [];
+      justificativa = buildJustificativaMovimentacao(movs);
+    }
+
+    const chave = `${dataStrAtual}||${nome}`;
+    if(isAusente){
+      if(chave in movOverrides){ delete movOverrides[chave]; lsSet(LS_KEYS.overrides, movOverrides); }
+    } else {
+      textosAutomaticos[nome] = justificativa;
+      if(chave in movOverrides) justificativa = movOverrides[chave];
+    }
+
+    const linha = {
+      Cargo: cargoAtual, Colaboradora: nome,
+      Exemplares: qtdExemplares, SKUs: qtdSkus,
+      'Movimentação Operacional': justificativa
+    };
+    if(Object.keys(estr.metasIndividuais).length){
+      const meta = estr.metasIndividuais[nome];
+      linha['Meta Individual'] = meta || '';
+      linha['% Meta Individual'] = meta ? `${Math.round((qtdExemplares/meta)*100)}%` : '';
+    }
+    linhas.push(linha);
+  }
+  return {linhas, textosAutomaticos, dataStrAtual};
+}
+
+/* =========================================================================
+   4. RENDERIZAÇÃO — SIDEBAR
+   ========================================================================= */
+function renderSidebar(){
+  const estr = construirEstruturas(equipeConfig);
+  const s = document.getElementById('sidebar');
+
+  let html = `<div class="side-section-title" style="font-size:.85rem;margin-bottom:10px;"><span class="ico">🛠️</span> Controle Operacional</div>`;
+  html += `<div class="upload-box" id="uploadBox">
+      <input type="file" id="fileInput" accept=".xlsx">
+      <div class="up-icon">📁</div>
+      <div>Clique para enviar a planilha Excel</div>
+      ${planilha ? `<div class="filename">✅ ${escHtml(planilha.nomeArquivo)} (${planilha.rows.length} linhas)</div>` : `<div class="filename">Nenhum arquivo selecionado</div>`}
+    </div>`;
+  html += `<div style="margin-top:12px;">
+    <label>Data da Produtividade</label>
+    <input type="date" id="dataInput" value="${dataISO(dataProdutividade)}">
+  </div>`;
+  html += `<hr>`;
+
+  html += `<details><summary>⚙️ Configurar Equipe (avançado)</summary>
+    <p class="caption">Edite o JSON para adicionar/remover pessoas, corrigir <code>alias_excel</code> ou definir <code>meta_exemplares</code>.</p>
+    <textarea id="equipeJson" rows="10">${escHtml(JSON.stringify(equipeConfig, null, 2))}</textarea>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn" id="btnAplicarEquipe">✅ Aplicar</button>
+      <button class="btn" id="btnRestaurarEquipe">↩️ Restaurar padrão</button>
+    </div>
+  </details>`;
+  html += `<hr>`;
+
+  html += `<div class="side-section">
+    <div class="side-section-title"><span class="ico">👁️</span> Filtros Gerenciais</div>
+    <label>Ocultar do Setor (Tabela)</label>
+    ${renderChecklist('ocultarSetor', estr.nomesLista, ocultarSetor)}
+  </div>`;
+
+  html += `<div class="side-section">
+    <div class="side-section-title"><span class="ico">❌</span> Ausências do Dia</div>
+    <label>Selecione quem faltou hoje</label>
+    ${renderChecklist('faltas', estr.nomesLista, new Set(Object.keys(faltasSelecionadas)))}`;
+  for(const nome in faltasSelecionadas){
+    if(!estr.nomesLista.includes(nome)) continue;
+    const motivoAtual = faltasSelecionadas[nome];
+    const isOutro = !MOTIVOS_FALTA_PADRAO.includes(motivoAtual) || motivoAtual === 'Outro';
+    html += `<div style="margin:6px 0 4px 0;">
+      <label>Motivo da falta de ${escHtml(nome)}</label>
+      <select data-motivo-nome="${escHtml(nome)}">
+        ${MOTIVOS_FALTA_PADRAO.map(m => `<option value="${escHtml(m)}" ${motivoAtual===m || (isOutro && m==='Outro')?'selected':''}>${escHtml(m)}</option>`).join('')}
+      </select>
+      ${isOutro ? `<input type="text" data-motivo-outro="${escHtml(nome)}" placeholder="Descreva o motivo" value="${escHtml(MOTIVOS_FALTA_PADRAO.includes(motivoAtual)?'':motivoAtual)}" style="margin-top:4px;">` : ''}
+    </div>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="side-section">
+    <div class="side-section-title"><span class="ico">⏳</span> Movimentação de Horários</div>
+    <label>🚚 Quem foi movimentado(a) hoje?</label>`;
+  const disponiveisMov = estr.nomesLista.filter(n => !ocultarSetor.has(n) && !(n in faltasSelecionadas));
+  html += renderChecklist('movimentados', disponiveisMov, movimentadosSelecionados);
+  html += `</div>`;
+
+  for(const cargo in estr.equipe){
+    const integrantes = estr.equipe[cargo].filter(n => !ocultarSetor.has(n));
+    if(!integrantes.length) continue;
+    html += `<div class="cargo-title">🔹 ${escHtml(cargo.toUpperCase())}</div>`;
+    for(const op of estr.equipe[cargo]){
+      if(ocultarSetor.has(op)) continue;
+      const isAusente = op in faltasSelecionadas;
+      const isMovimentado = movimentadosSelecionados.has(op);
+      const stateClass = isAusente ? 'st-ausente' : (isMovimentado ? 'st-movimentado' : 'st-normal');
+      html += `<div class="person-block ${stateClass}">`;
+      if(isAusente){
+        html += `<div class="person-name">❌ ${escHtml(op)} (AUSENTE)</div>`;
+      } else if(isMovimentado){
+        if(!sessionMov[op]){
+          const salvo = horariosSalvos[op];
+          sessionMov[op] = salvo && salvo.length ? salvo.map(l => ({...l})) :
+            [{saida: estr.defaultsMov[op]?.saida || '', retorno: estr.defaultsMov[op]?.retorno || '', local: estr.defaultsMov[op]?.local || ''}];
+        }
+        html += `<div class="person-name">👤 ${escHtml(op)}</div>`;
+        html += `<table class="mini" data-mov-table="${escHtml(op)}"><thead><tr><th>Saída</th><th>Retorno</th><th>Local</th><th></th></tr></thead><tbody>`;
+        sessionMov[op].forEach((linha, idx) => {
+          html += `<tr>
+            <td><input type="time" data-mov="${escHtml(op)}" data-idx="${idx}" data-field="saida" value="${escHtml(linha.saida)}"></td>
+            <td><input type="time" data-mov="${escHtml(op)}" data-idx="${idx}" data-field="retorno" value="${escHtml(linha.retorno)}"></td>
+            <td><input type="text" data-mov="${escHtml(op)}" data-idx="${idx}" data-field="local" value="${escHtml(linha.local)}" placeholder="local"></td>
+            <td><button class="btn btn-sm" data-remove-linha="${escHtml(op)}" data-idx="${idx}">✕</button></td>
+          </tr>`;
+        });
+        html += `</tbody></table>`;
+        html += `<div class="btn-row">
+          <button class="btn btn-sm" data-add-linha="${escHtml(op)}">➕ Linha</button>
+          <button class="btn btn-sm" data-salvar-horario="${escHtml(op)}">💾 Salvar</button>
+          <button class="btn btn-sm" data-resetar-horario="${escHtml(op)}">🔄 Resetar</button>
+        </div>`;
+      } else {
+        html += `<div class="person-name" style="font-weight:500;">👤 ${escHtml(op)} <span class="person-status">(sem movimentação)</span></div>`;
+      }
+      html += `</div>`;
+    }
+  }
+  html += `<hr>`;
+
+  html += `<details><summary>💾 Backup dos Dados</summary>
+    <p class="caption">Os dados ficam salvos neste navegador. Exporte um backup para levar a configuração para outro computador.</p>
+    <div class="btn-row">
+      <button class="btn" id="btnExportBackup">📤 Exportar backup</button>
+      <button class="btn" id="btnImportBackup">📥 Importar backup</button>
+    </div>
+    <input type="file" id="importBackupInput" accept=".json" style="display:none;">
+  </details>`;
+
+  s.innerHTML = html;
+  attachSidebarListeners(estr);
+}
+
+function renderChecklist(groupName, nomes, selecionadosSet){
+  if(!nomes.length) return `<div class="caption">Nenhuma pessoa cadastrada.</div>`;
+  let html = `<div class="checklist">`;
+  for(const n of nomes){
+    html += `<label><input type="checkbox" data-checklist="${groupName}" value="${escHtml(n)}" ${selecionadosSet.has(n)?'checked':''}> ${escHtml(n)}</label>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function attachSidebarListeners(estr){
+  const fileInput = document.getElementById('fileInput');
+  const uploadBox = document.getElementById('uploadBox');
+  uploadBox.onclick = () => fileInput.click();
+  fileInput.onchange = (e) => { if(e.target.files[0]) handleFileInput(e.target.files[0]); };
+
+  document.getElementById('dataInput').onchange = (e) => {
+    const [y,m,d] = e.target.value.split('-').map(Number);
+    dataProdutividade = new Date(y, m-1, d);
+    render();
+  };
+
+  document.getElementById('btnAplicarEquipe').onclick = () => {
+    try{
+      const nova = JSON.parse(document.getElementById('equipeJson').value);
+      if(typeof nova !== 'object' || Array.isArray(nova)) throw new Error('O JSON precisa ser um objeto com cargos como chaves.');
+      equipeConfig = nova;
+      lsSet(LS_KEYS.equipe, equipeConfig);
+      render();
+    }catch(err){ alert('JSON inválido: ' + err.message); }
+  };
+  document.getElementById('btnRestaurarEquipe').onclick = () => {
+    equipeConfig = JSON.parse(JSON.stringify(DEFAULT_EQUIPE));
+    lsSet(LS_KEYS.equipe, equipeConfig);
+    render();
+  };
+
+  document.querySelectorAll('[data-checklist="ocultarSetor"]').forEach(cb => {
+    cb.onchange = () => { cb.checked ? ocultarSetor.add(cb.value) : ocultarSetor.delete(cb.value); render(); };
+  });
+  document.querySelectorAll('[data-checklist="faltas"]').forEach(cb => {
+    cb.onchange = () => {
+      if(cb.checked){ faltasSelecionadas[cb.value] = 'Falta administrativa'; movimentadosSelecionados.delete(cb.value); }
+      else{ delete faltasSelecionadas[cb.value]; }
+      render();
+    };
+  });
+  document.querySelectorAll('[data-motivo-nome]').forEach(sel => {
+    sel.onchange = () => {
+      const nome = sel.getAttribute('data-motivo-nome');
+      faltasSelecionadas[nome] = sel.value === 'Outro' ? '' : sel.value;
+      render();
+    };
+  });
+  document.querySelectorAll('[data-motivo-outro]').forEach(inp => {
+    inp.oninput = () => { faltasSelecionadas[inp.getAttribute('data-motivo-outro')] = inp.value; renderMain(); };
+  });
+  document.querySelectorAll('[data-checklist="movimentados"]').forEach(cb => {
+    cb.onchange = () => { cb.checked ? movimentadosSelecionados.add(cb.value) : movimentadosSelecionados.delete(cb.value); render(); };
+  });
+
+  document.querySelectorAll('[data-mov]').forEach(inp => {
+    inp.oninput = () => {
+      const nome = inp.getAttribute('data-mov'), idx = +inp.getAttribute('data-idx'), field = inp.getAttribute('data-field');
+      if(sessionMov[nome] && sessionMov[nome][idx]) sessionMov[nome][idx][field] = inp.value;
+      renderMain();
+    };
+  });
+  document.querySelectorAll('[data-add-linha]').forEach(btn => {
+    btn.onclick = () => {
+      const nome = btn.getAttribute('data-add-linha');
+      sessionMov[nome] = sessionMov[nome] || [];
+      sessionMov[nome].push({saida:'', retorno:'', local:''});
+      render();
+    };
+  });
+  document.querySelectorAll('[data-remove-linha]').forEach(btn => {
+    btn.onclick = () => {
+      const nome = btn.getAttribute('data-remove-linha'), idx = +btn.getAttribute('data-idx');
+      sessionMov[nome].splice(idx,1);
+      if(!sessionMov[nome].length) sessionMov[nome].push({saida:'',retorno:'',local:''});
+      render();
+    };
+  });
+  document.querySelectorAll('[data-salvar-horario]').forEach(btn => {
+    btn.onclick = () => {
+      const nome = btn.getAttribute('data-salvar-horario');
+      const linhas = (sessionMov[nome]||[]).filter(l => l.saida || l.retorno || (l.local||'').trim());
+      horariosSalvos[nome] = linhas;
+      lsSet(LS_KEYS.horarios, horariosSalvos);
+      alert(`Horário de ${nome} salvo.`);
+    };
+  });
+  document.querySelectorAll('[data-resetar-horario]').forEach(btn => {
+    btn.onclick = () => {
+      const nome = btn.getAttribute('data-resetar-horario');
+      delete horariosSalvos[nome];
+      lsSet(LS_KEYS.horarios, horariosSalvos);
+      delete sessionMov[nome];
+      render();
+    };
+  });
+
+  document.getElementById('btnExportBackup').onclick = exportarBackup;
+  document.getElementById('btnImportBackup').onclick = () => document.getElementById('importBackupInput').click();
+  document.getElementById('importBackupInput').onchange = (e) => { if(e.target.files[0]) importarBackup(e.target.files[0]); };
+}
+
+function exportarBackup(){
+  const backup = {
+    equipeConfig, horariosSalvos, movOverrides, historico,
+    exportadoEm: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(backup,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `backup_painel_${dataISO(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importarBackup(file){
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const backup = JSON.parse(e.target.result);
+      if(backup.equipeConfig) equipeConfig = backup.equipeConfig;
+      if(backup.horariosSalvos) horariosSalvos = backup.horariosSalvos;
+      if(backup.movOverrides) movOverrides = backup.movOverrides;
+      if(backup.historico) historico = backup.historico;
+      lsSet(LS_KEYS.equipe, equipeConfig);
+      lsSet(LS_KEYS.horarios, horariosSalvos);
+      lsSet(LS_KEYS.overrides, movOverrides);
+      lsSet(LS_KEYS.historico, historico);
+      alert('Backup importado com sucesso.');
+      render();
+    }catch(err){ alert('Arquivo de backup inválido: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================================
+   5. RENDERIZAÇÃO — MAIN
+   ========================================================================= */
+function renderMain(){
+  const estr = construirEstruturas(equipeConfig);
+  const m = document.getElementById('main');
+
+  let html = `<div class="eyebrow">Varejo · Operações</div>
+  <div class="header-row">
+    <div class="logo-badge">
+      <svg viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 24V10h7.5c3.6 0 5.8 1.8 5.8 4.9 0 2.1-1.1 3.6-3 4.3l3.4 4.8h-3.4l-3-4.3H12V24H9zm3-6.7h4.2c1.8 0 2.8-.8 2.8-2.3s-1-2.3-2.8-2.3H12v4.6z" fill="#fff"/>
+      </svg>
+    </div>
+    <h1>Painel Executivo de Produção</h1>
+  </div>
+  <p class="subtitle">Acompanhamento diário de produtividade do setor</p>`;
+
+  if(!planilha){
+    m.innerHTML = html + `<div class="info"><span>👋</span><span>Painel pronto. Faça o upload da sua planilha Excel na barra lateral.</span></div>`;
+    return;
+  }
+
+  if(planilha.usandoFallback){
+    html += `<div class="warn"><span>⚠️</span><span>Não encontrei as colunas 'TOTAL' e 'USUARIO' pelo cabeçalho na primeira linha da planilha. Usando posição padrão (colunas I e M) por compatibilidade — verifique se o arquivo segue o modelo esperado.</span></div>`;
+  }
+
+  let totalExemplares = 0, totalSkus = 0;
+  if(!planilha.rows.length){
+    html += `<div class="err"><span>❌</span><span>Nenhum dado válido foi encontrado na planilha enviada. Os totais abaixo estão zerados — <strong>não envie este relatório para a diretoria sem antes verificar o arquivo</strong>.</span></div>`;
+  } else {
+    totalExemplares = Math.round(planilha.rows.reduce((s,r)=>s+r.total,0));
+    totalSkus = planilha.rows.length;
+
+    const nomesExcelValidos = new Set(estr.nomesLista.map(n => nomeExcel(n, estr.aliasExcel)));
+    const naoMapeados = [...new Set(planilha.rows.map(r=>r.usuario))].filter(u => !nomesExcelValidos.has(u)).sort();
+    if(naoMapeados.length){
+      html += `<div class="warn"><span>⚠️</span><span>Encontrados na planilha, mas <strong>não mapeados</strong> para ninguém da equipe cadastrada: ${escHtml(naoMapeados.join(', '))}. Esses registros entram no TOTAL geral acima, mas não aparecem na tabela individual — confira se não é alguém novo que precisa ser cadastrado em "⚙️ Configurar Equipe".</span></div>`;
+    }
+  }
+
+  const pctExemplares = META_EXEMPLARES ? totalExemplares/META_EXEMPLARES : 0;
+  const pctSkus = META_SKUS ? totalSkus/META_SKUS : 0;
+
+  html += `<div class="kpi-row">
+    <div class="card-kpi" style="--accent:#2563EB;">
+      <div class="card-icon">📦</div>
+      <div class="card-title">Total de Exemplares</div>
+      <div class="card-value">${totalExemplares.toLocaleString('pt-BR')} un</div>
+      <div class="card-sub">Meta Diária: ${META_EXEMPLARES.toLocaleString('pt-BR')} un · Atingido: ${(pctExemplares*100).toFixed(1)}%</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(pctExemplares,1)*100}%;"></div></div>
+    </div>
+    <div class="card-kpi" style="--accent:#0D9488;">
+      <div class="card-icon">🏷️</div>
+      <div class="card-title">Total de SKU</div>
+      <div class="card-value">${totalSkus.toLocaleString('pt-BR')}</div>
+      <div class="card-sub">Meta Diária: ${META_SKUS.toLocaleString('pt-BR')} · Atingido: ${(pctSkus*100).toFixed(1)}%</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(pctSkus,1)*100}%; background:#0D9488;"></div></div>
+    </div>
+  </div>`;
+
+  const {linhas: dfReal, textosAutomaticos, dataStrAtual} = montarDfReal(estr);
+  ultimoDfReal = dfReal;
+
+  html += `<h3 class="section-title">📋 Detalhamento Gerencial de Produtividade</h3>`;
+  html += `<div class="toggle-row">
+    <label><input type="checkbox" id="chkIndividual" ${mostrarIndividual?'checked':''}> 👁️ Mostrar Exemplares/SKUs individuais</label>
+    <label><input type="checkbox" id="chkEdicao" ${modoEdicao?'checked':''}> ✏️ Editar tabela</label>
+  </div>`;
+
+  const colunasBase = ['Cargo','Colaboradora'];
+  if(mostrarIndividual) colunasBase.push('Exemplares','SKUs');
+  if(dfReal.some(l => 'Meta Individual' in l)) colunasBase.push('Meta Individual','% Meta Individual');
+  colunasBase.push('Movimentação Operacional');
+
+  if(modoEdicao){
+    html += `<p class="caption">✍️ A coluna <strong>Movimentação Operacional</strong> é livre — escreva o que quiser. As demais vêm da planilha e ficam bloqueadas. O texto salva automaticamente ao sair do campo.</p>`;
+  }
+  html += renderTabelaGerencial(dfReal, colunasBase, modoEdicao, textosAutomaticos, dataStrAtual);
+
+  if(modoEdicao){
+    html += `<div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-primary btn-sm" id="btnRestaurarTexto">🔄 Restaurar texto automático desta data</button>
+    </div>`;
+  }
+
+  if(dfReal.length){
+    html += `<div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-dark" id="btnExportExcel">📥 Baixar Tabela em Excel</button>
+    </div>`;
+  }
+
+  html += `<hr><h3 class="section-title">📈 Evolução da Produção</h3>`;
+  if(planilha.rows.length){
+    salvarHistorico(dataStrAtual, totalExemplares, totalSkus, pctExemplares, pctSkus);
+    html += `<div id="chartWrap"><canvas id="evolChart" height="90"></canvas></div>`;
+    html += `<p class="caption">Últimos 30 registros salvos localmente neste navegador.</p>`;
+  } else {
+    html += `<div class="info"><span>ℹ️</span><span>Sem dados válidos no dia — o histórico não foi atualizado.</span></div>`;
+  }
+
+  html += `<h4 class="small-title">🖼️ Relatório em Imagem</h4>
+    <p class="caption">Baixe a imagem ou copie para colar direto no seu cliente de e-mail.</p>
+    <canvas id="reportCanvas" style="display:none;"></canvas>
+    <img id="reportImg" alt="Relatório de produção">
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-dark" id="btnBaixarImagem">📥 Baixar Relatório em Imagem</button>
+      <button class="btn" id="btnCopiarImagem">📋 Copiar Imagem</button>
+    </div>`;
+
+  html += `<hr><h3 class="section-title">✉️ Texto do E-mail Pronto para a Diretoria</h3>`;
+  const dataFormatada = dataBR(dataProdutividade);
+  const textoFinal = `Boa tarde, Prezados.\n\nSegue abaixo o relatório de produção.\nreferente ao dia ${dataFormatada}.\n\nObservações do Dia:\n(anexe aqui a imagem do painel baixada/copiada acima)\n\n--------------------------------\nResumo Varejo.\nSKU: ${totalSkus}\nExemplares: ${totalExemplares.toLocaleString('pt-BR')}\n--------------------------------\n\nAtenciosamente,`;
+  html += `<label>Destinatários (separados por vírgula, opcional — usado só para preencher o "Para:" do seu e-mail)</label>
+    <input type="text" id="destinatariosInput" placeholder="fulana@empresa.com, ciclano@empresa.com">
+    <label>Selecione tudo abaixo e copie (Ctrl+A / Ctrl+C):</label>
+    <textarea id="textoEmail" rows="10" style="font-family:'Inter',sans-serif;font-size:.85rem;">${escHtml(textoFinal)}</textarea>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-primary" id="btnAbrirEmail">📧 Abrir no meu E-mail</button>
+    </div>`;
+
+  m.innerHTML = html;
+  attachMainListeners(dfReal, colunasBase, dataStrAtual, textosAutomaticos, totalExemplares, totalSkus, pctExemplares, pctSkus);
+  desenharRelatorioImagem(totalExemplares, totalSkus, pctExemplares, pctSkus, dfReal);
+  if(planilha.rows.length) desenharGrafico();
+}
+
+function renderTabelaGerencial(dfReal, colunas, editavel, textosAutomaticos, dataStrAtual){
+  if(!dfReal.length) return `<div class="tabela-vazia">Nenhum dado disponível.</div>`;
+  let thead = colunas.map(c => `<th>${escHtml(c)}</th>`).join('');
+  let rows = dfReal.map((linha, i) => {
+    return '<tr>' + colunas.map(c => {
+      if(c === 'Movimentação Operacional' && editavel){
+        return `<td class="editcell"><textarea data-editline="${i}">${escHtml(linha[c])}</textarea></td>`;
+      }
+      if(c === 'Cargo'){
+        return `<td><span class="cargo-pill">${escHtml(linha[c] ?? '')}</span></td>`;
+      }
+      let v = linha[c];
+      if(typeof v === 'number') v = v.toLocaleString('pt-BR');
+      return `<td>${escHtml(v ?? '')}</td>`;
+    }).join('') + '</tr>';
+  }).join('');
+  return `<div class="tabela-wrapper"><table class="tabela-gerencial">
+    <thead><tr>${thead}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function attachMainListeners(dfReal, colunas, dataStrAtual, textosAutomaticos, totalExemplares, totalSkus, pctExemplares, pctSkus){
+  document.getElementById('chkIndividual').onchange = (e) => { mostrarIndividual = e.target.checked; renderMain(); };
+  document.getElementById('chkEdicao').onchange = (e) => { modoEdicao = e.target.checked; renderMain(); };
+
+  document.querySelectorAll('[data-editline]').forEach(ta => {
+    ta.oninput = () => {
+      const idx = +ta.getAttribute('data-editline');
+      const nome = dfReal[idx].Colaboradora;
+      const chave = `${dataStrAtual}||${nome}`;
+      const automatico = textosAutomaticos[nome];
+      if(automatico !== undefined && ta.value === automatico){
+        delete movOverrides[chave];
+      } else {
+        movOverrides[chave] = ta.value;
+      }
+      lsSet(LS_KEYS.overrides, movOverrides);
+    };
+  });
+  const btnRestaurar = document.getElementById('btnRestaurarTexto');
+  if(btnRestaurar) btnRestaurar.onclick = () => {
+    Object.keys(movOverrides).forEach(k => { if(k.startsWith(dataStrAtual+'||')) delete movOverrides[k]; });
+    lsSet(LS_KEYS.overrides, movOverrides);
+    render();
+  };
+
+  const btnExcel = document.getElementById('btnExportExcel');
+  if(btnExcel) btnExcel.onclick = () => exportarExcel(dfReal, colunas);
+
+  document.getElementById('btnBaixarImagem').onclick = () => {
+    const img = document.getElementById('reportImg');
+    const a = document.createElement('a');
+    a.href = img.src; a.download = `relatorio_producao_${dataISO(dataProdutividade)}.png`;
+    a.click();
+  };
+  document.getElementById('btnCopiarImagem').onclick = async () => {
+    try{
+      const canvas = document.getElementById('reportCanvas');
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+      alert('Imagem copiada! Agora é só colar (Ctrl+V) no corpo do e-mail.');
+    }catch(err){
+      alert('Não foi possível copiar automaticamente neste navegador. Baixe a imagem e anexe manualmente.');
+    }
+  };
+
+  document.getElementById('btnAbrirEmail').onclick = () => {
+    const destinatarios = document.getElementById('destinatariosInput').value.trim();
+    const corpo = document.getElementById('textoEmail').value;
+    const assunto = `Relatório de Produção - ${dataBR(dataProdutividade)}`;
+    const url = `mailto:${encodeURIComponent(destinatarios)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+    window.location.href = url;
+  };
+}
+
+function exportarExcel(dfReal, colunas){
+  const dados = dfReal.map(l => {
+    const o = {};
+    colunas.forEach(c => o[c] = l[c]);
+    return o;
+  });
+  const ws = XLSX.utils.json_to_sheet(dados, {header: colunas});
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Produtividade');
+  XLSX.writeFile(wb, `produtividade_${dataISO(dataProdutividade)}.xlsx`);
+}
+
+function salvarHistorico(dataStr, exemplares, skus, pctEx, pctSk){
+  historico = historico.filter(h => h.data !== dataStr);
+  historico.push({data: dataStr, exemplares, skus, pct_exemplares: pctEx, pct_skus: pctSk});
+  historico.sort((a,b) => a.data.localeCompare(b.data));
+  lsSet(LS_KEYS.historico, historico);
+}
+
+function desenharGrafico(){
+  const ctx = document.getElementById('evolChart');
+  if(!ctx || typeof Chart === 'undefined') return;
+  const recentes = historico.slice(-30);
+  if(chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: recentes.map(h => h.data.split('-').slice(1).reverse().join('/')),
+      datasets: [
+        {label:'Exemplares', data: recentes.map(h=>h.exemplares), borderColor:'#2563EB', backgroundColor:'rgba(37,99,235,.08)', tension:.25, yAxisID:'y'},
+        {label:'SKUs', data: recentes.map(h=>h.skus), borderColor:'#0D9488', backgroundColor:'rgba(13,148,136,.08)', tension:.25, yAxisID:'y1'}
+      ]
+    },
+    options: {
+      responsive:true,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        y:{position:'left', title:{display:true,text:'Exemplares'}},
+        y1:{position:'right', grid:{drawOnChartArea:false}, title:{display:true,text:'SKUs'}}
+      }
+    }
+  });
+}
+
+/* =========================================================================
+   6. RELATÓRIO EM IMAGEM (Canvas)
+   ========================================================================= */
+function wrapCanvasText(ctx, text, maxWidth){
+  const words = String(text).split(' ');
+  const lines = [];
+  let line = '';
+  for(const w of words){
+    const test = line ? line + ' ' + w : w;
+    if(ctx.measureText(test).width > maxWidth && line){
+      lines.push(line); line = w;
+    } else { line = test; }
+  }
+  if(line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function desenharRelatorioImagem(totalExemplares, totalSkus, pctExemplares, pctSkus, dfReal){
+  const canvas = document.getElementById('reportCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1100;
+  const padX = 40;
+  const colWidths = [110, 220, W - 2*padX - 110 - 220];
+  const headers = ['Cargo','Colaboradora','Movimentação Operacional'];
+
+  ctx.font = '13px Inter, sans-serif';
+  const rowsWrapped = dfReal.map(l => wrapCanvasText(ctx, l['Movimentação Operacional'] || '', colWidths[2]-16));
+  const rowHeight = 24;
+  const headerHeight = 34;
+  const tableHeight = headerHeight + rowsWrapped.reduce((s,l)=>s+Math.max(l.length,1)*rowHeight, 0);
+  const cardsTop = 78, cardsHeight = 96, tableTop = cardsTop + cardsHeight + 30;
+  const H = tableTop + tableHeight + 30;
+
+  canvas.width = W; canvas.height = Math.max(H, 260);
+  ctx.fillStyle = '#FAFAFA'; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 24px Sora, sans-serif';
+  ctx.fillText('Painel Executivo de Produção', padX, 44);
+
+  function card(x, w, titulo, valor, sub, cor){
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#EAEAEA'; ctx.lineWidth = 1;
+    roundRect(ctx, x, cardsTop, w, cardsHeight, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = cor; roundRect(ctx, x, cardsTop, 5, cardsHeight, 3); ctx.fill();
+    ctx.fillStyle = '#9CA3AF'; ctx.font = 'bold 12px Sora, sans-serif';
+    ctx.fillText(titulo, x+20, cardsTop+26);
+    ctx.fillStyle = '#111827'; ctx.font = 'bold 26px Sora, sans-serif';
+    ctx.fillText(valor, x+20, cardsTop+58);
+    ctx.fillStyle = '#111827'; ctx.font = '12px Inter, sans-serif';
+    ctx.fillText(sub, x+20, cardsTop+80);
+  }
+  const cardW = (W - 2*padX - 20)/2;
+  card(padX, cardW, 'TOTAL DE EXEMPLARES', `${totalExemplares.toLocaleString('pt-BR')} un`,
+    `Meta Diária: ${META_EXEMPLARES.toLocaleString('pt-BR')} un · Atingido: ${(pctExemplares*100).toFixed(1)}%`, '#2563EB');
+  card(padX+cardW+20, cardW, 'TOTAL DE SKU', `${totalSkus.toLocaleString('pt-BR')}`,
+    `Meta Diária: ${META_SKUS.toLocaleString('pt-BR')} · Atingido: ${(pctSkus*100).toFixed(1)}%`, '#0D9488');
+
+  // Tabela
+  let y = tableTop;
+  ctx.fillStyle = '#111827'; ctx.fillRect(padX, y, W-2*padX, headerHeight);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter, sans-serif';
+  let x = padX;
+  headers.forEach((h,i) => { ctx.fillText(h, x+10, y+22); x += colWidths[i]; });
+  y += headerHeight;
+
+  if(!dfReal.length){
+    ctx.fillStyle = '#64748B'; ctx.font = '13px Inter, sans-serif';
+    ctx.fillText('Nenhum dado disponível.', padX+10, y+20);
+  } else {
+    dfReal.forEach((linha, idx) => {
+      const linhasTexto = rowsWrapped[idx];
+      const h = Math.max(linhasTexto.length,1) * rowHeight;
+      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA';
+      ctx.fillRect(padX, y, W-2*padX, h);
+      ctx.strokeStyle = '#EFEFEF'; ctx.strokeRect(padX, y, W-2*padX, h);
+      ctx.fillStyle = '#111827'; ctx.font = '12.5px Inter, sans-serif';
+      ctx.fillText(String(linha.Cargo||''), padX+10, y+16);
+      ctx.fillText(String(linha.Colaboradora||''), padX+colWidths[0]+10, y+16);
+      linhasTexto.forEach((lt, li) => {
+        ctx.fillText(lt, padX+colWidths[0]+colWidths[1]+10, y+16+li*rowHeight);
+      });
+      y += h;
+    });
+  }
+
+  document.getElementById('reportImg').src = canvas.toDataURL('image/png');
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* =========================================================================
+   7. BOOT
+   ========================================================================= */
+function render(){ renderSidebar(); renderMain(); }
+render();
+</script>
+</body>
+</html>
